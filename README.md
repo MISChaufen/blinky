@@ -5,6 +5,7 @@ auf einer WS2812-LED-Wand, angesteuert von einem ESP32 über einen einzigen GPIO
 
 - Texte mit Umlauten, einfarbig oder als Regenbogen
 - Bilder, als Zeichenraster direkt im Quelltext gemalt
+- Funkelnde Sterne im Hintergrund, abschaltbar
 - Bis zu 4000 LEDs, Signal aus der RMT-Hardware (kein Bitbanging)
 - Einstellbare Helligkeit und geschätzte Stromgrenze
 - Keine zusätzlichen Bibliotheken
@@ -39,6 +40,7 @@ In der Arduino-IDE: Board **WEMOS D1 MINI ESP32** wählen.
 |---|---|
 | Texte, Bilder, Reihenfolge | `content.h` |
 | Helligkeit, Stromgrenze, Pin, Anzahl und Verdrahtung der Module | `config.h` |
+| Sterne: Anzahl (`0` = aus), Helligkeit, Abstand | `STARS`, `STAR_LEVEL`, `STAR_GAP` in `config.h` |
 
 Im seriellen Monitor (115200 Baud) setzt `b 30` die Helligkeit bis zum Neustart,
 `?` zeigt den Status.

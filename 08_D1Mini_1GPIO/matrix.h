@@ -128,6 +128,40 @@ inline void drawText(int x, int y, const char* s, uint32_t color, uint32_t phase
   }
 }
 
+// ================== STERNE ==================
+inline bool isFree(int x, int y) {        // kein Text oder Bild im Umkreis von STAR_GAP
+  for (int dy = -STAR_GAP; dy <= STAR_GAP; dy++)
+    for (int dx = -STAR_GAP; dx <= STAR_GAP; dx++)
+      if (const uint8_t* p = pixelAt(x + dx, y + dy))
+        if (p[0] || p[1] || p[2]) return false;
+  return true;
+}
+
+// Erst nach Text oder Bild aufrufen: Sterne erscheinen nur, wo genug Platz ist.
+// Jeder Stern blendet in 2 s weich auf und ab und erscheint dann woanders neu.
+inline void drawStars(uint32_t ms) {
+  constexpr uint32_t LIFE_MS = 2000;
+  constexpr uint32_t COLORS[] = {0xFFFFFF, 0xFFC040, 0x40C0FF, 0xFF60C0, 0x60FF80};
+  struct { uint8_t* pixel; uint32_t rgb, level; } stars[STARS + 1];
+  int count = 0;
+  for (uint32_t i = 0; i < (uint32_t)STARS; i++) {
+    uint32_t t = ms + i * LIFE_MS / STARS;                 // versetzt, nicht alle gleichzeitig
+    uint32_t h = (t / LIFE_MS * 7919 + i) * 2654435761u;   // Zufall aus Durchgang und Nummer
+    h = (h ^ h >> 15) * 2246822519u;
+    h ^= h >> 13;
+    int x = h % MATRIX_W;
+    int y = (h >> 12) % MATRIX_H;
+    if (!isFree(x, y)) continue;
+    uint32_t age = t % LIFE_MS;
+    uint32_t level = (age < LIFE_MS / 2 ? age : LIFE_MS - age) * STAR_LEVEL / (LIFE_MS / 2);
+    stars[count++] = {pixelAt(x, y), COLORS[(h >> 24) % 5], level};
+  }
+  // Erst jetzt malen, damit sich Sterne nicht gegenseitig verdrängen
+  for (int i = 0; i < count; i++)
+    for (int c = 0; c < 3; c++)
+      stars[i].pixel[c] = (stars[i].rgb >> (16 - 8 * c) & 0xFF) * stars[i].level / 255;
+}
+
 // ================== ABLAUF ==================
 struct Item {
   const char*        text;     // nullptr: Bild
@@ -157,7 +191,7 @@ inline int itemWidth(const Item& it) {
 }
 
 // Zeichnet den Eintrag zum Zeitpunkt ms. false = Eintrag ist fertig.
-inline bool drawItem(const Item& it, uint32_t ms, uint32_t phase) {
+inline bool drawContent(const Item& it, uint32_t ms, uint32_t phase) {
   int w = itemWidth(it);
   int x;
   if (w > MATRIX_W) {
@@ -177,6 +211,13 @@ inline bool drawItem(const Item& it, uint32_t ms, uint32_t phase) {
         if (uint32_t rgb = paletteColor(it.rows[r][c]))
           fillBlock(x + c * it.scale, y + r * it.scale, it.scale, rgb);
   }
+  return true;
+}
+
+// Wie drawContent, zusätzlich mit Sternen im Hintergrund
+inline bool drawItem(const Item& it, uint32_t ms, uint32_t phase) {
+  if (!drawContent(it, ms, phase)) return false;
+  drawStars(phase / 8 * FRAME_MS);
   return true;
 }
 

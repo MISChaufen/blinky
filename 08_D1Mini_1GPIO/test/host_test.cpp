@@ -83,6 +83,26 @@ int main(int argc, char** argv) {
     n++;
   }
 
+  // Sterne: vorhanden, verändern Text und Bilder nie und halten Abstand
+  int starCount = 0;
+  for (const Item& it : PLAYLIST)
+    for (uint32_t ms = 0; drawContent(it, ms, ms / FRAME_MS * 8); ms += FRAME_MS) {
+      std::vector<uint8_t> before(&pixels[0][0], &pixels[0][0] + sizeof(pixels));
+      std::vector<uint8_t*> allowed;
+      for (int y = 0; y < MATRIX_H; y++)
+        for (int x = 0; x < MATRIX_W; x++)
+          if (isFree(x, y)) allowed.push_back(pixelAt(x, y));
+      std::set<uint8_t*> ok(allowed.begin(), allowed.end());
+      drawItem(it, ms, ms / FRAME_MS * 8);
+      for (int led = 0; led < NUM_LEDS; led++)
+        if (memcmp(pixels[led], &before[led * 3], 3)) {
+          CHECK(ok.count(pixels[led]));
+          for (int c = 0; c < 3; c++) CHECK(pixels[led][c] <= STAR_LEVEL);
+          starCount++;
+        }
+    }
+  CHECK(STARS == 0 || starCount > 0);
+
   // Angenommene Sendedauer muss für jedes Bild der Playlist bei BRIGHTNESS reichen
   std::vector<uint8_t> out(FRAME_BYTES);
   int longest = 0;

@@ -30,3 +30,6 @@ constexpr bool FAST_SIGNAL = true;
 constexpr int MAX_FPS      = 40;          // Bei vielen LEDs begrenzt die Datenleitung (siehe README)
 constexpr int SCROLL_SPEED = 40;          // Pixel pro Sekunde, gerundet auf ganze Pixel je Bild
 constexpr int TEXT_SCALE   = 3;           // 5x7-Font * 3 = 15x21 Pixel je Zeichen
+constexpr int STARS        = 30;          // Funkelnde Sterne hinter Text und Bildern, 0 = aus
+constexpr int STAR_LEVEL   = 110;         // Hellste Stufe der Sterne, 0..255. Dunkler = wirkt weiter hinten
+constexpr int STAR_GAP     = 3;           // So viele Pixel Abstand halten Sterne zu Text und Bildern
