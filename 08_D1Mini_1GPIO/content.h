@@ -1,11 +1,20 @@
-// Was angezeigt wird: Bilder zeichnen, dann in PLAYLIST eintragen.
+// What is shown: draw images, then add them to PLAYLIST.
 #pragma once
-#include "matrix.h"
+#include "config.h"
+#include "show.h"
 
-// ================== BILDER ==================
-// Ein Zeichen = ein Pixel:
-//   R rot   G grün   B blau   Y gelb   C cyan   M magenta   O orange   W weiß
-//   . oder Leerzeichen = aus
+constexpr Item text(const char* s, uint32_t color, int seconds = 5) {
+  return {s, {}, TEXT_SCALE, color, seconds};
+}
+template <size_t N>
+constexpr Item image(const char* const (&rows)[N], int scale, int seconds = 5) {
+  return {nullptr, {rows, (int)N}, scale, 0, seconds};
+}
+
+// ================== IMAGES ==================
+// One character = one pixel:
+//   R red   G green   B blue   Y yellow   C cyan   M magenta   O orange   W white
+//   . or space = off
 constexpr const char* HEART[] = {
   ".RR.RR.",
   "RRRRRRR",
@@ -38,14 +47,25 @@ constexpr const char* SMILEY[] = {
   "..YYYYYY..",
 };
 
-// ================== ABLAUF ==================
-// text(Inhalt, Farbe, Sekunden)      Farbe: 0xRRGGBB oder RAINBOW
-// image(Bild, Vergrößerung, Sekunden)
-// Passt etwas nicht auf die Anzeige, läuft es einmal durch (Sekunden zählen dann nicht).
+// ================== PLAYLIST ==================
+// text(content, color, seconds)      color: 0xRRGGBB or RAINBOW
+// image(image, scale, seconds)
+// Anything too wide for the wall scrolls through once (seconds are ignored then).
+using blinky::RAINBOW;
+
 constexpr Item PLAYLIST[] = {
   text("Model:Citizen from MiSChaufen", RAINBOW),
   image(HEART, 3, 3),
-  text("Hallo!", 0x00B4FF, 3),
+  text("Hello!", 0x00B4FF, 3),
   image(INVADER, 2, 3),
   image(SMILEY, 2, 3),
+};
+constexpr size_t PLAYLIST_LENGTH = sizeof(PLAYLIST) / sizeof(PLAYLIST[0]);
+
+constexpr ShowConfig SHOW = {
+  .frameMs     = blinky::frameMs(MATRIX.ledCount(), TIMING, MAX_FPS),
+  .scrollSpeed = SCROLL_SPEED,
+  .stars       = STARS,
+  .starLevel   = STAR_LEVEL,
+  .starGap     = STAR_GAP,
 };
