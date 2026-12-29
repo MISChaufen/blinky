@@ -1,35 +1,43 @@
-// Alle Einstellungen für Hardware und Anzeige. Texte und Bilder: content.h
+// All settings for hardware and display. Texts and images: content.h
 #pragma once
-#include <stdint.h>
+#include <BlinkyLeds.h>
 
-// ================== HELLIGKEIT + STROM ==================
-constexpr uint8_t  BRIGHTNESS     = 22;     // 0..255, Startwert. Im Betrieb: "b 80" im seriellen Monitor
-constexpr uint32_t MAX_CURRENT_MA = 10000;  // Geschätzte Obergrenze für alle LEDs. An das Netzteil anpassen!
+// ================== BRIGHTNESS + CURRENT ==================
+constexpr uint8_t  BRIGHTNESS     = 22;     // 0..255 at startup. While running: "b 80" in the serial monitor
+constexpr uint32_t MAX_CURRENT_MA = 10000;  // Estimated limit for all LEDs. Match it to your power supply!
 
 // ================== PANELS ==================
-// Alle Module hängen hintereinander an einer Datenleitung:
-// von links nach rechts, dann von oben nach unten.
-constexpr int  MODULE_W         = 22;
-constexpr int  MODULE_H         = 22;
-constexpr int  MODULES_X        = 6;      // 6 x 484 = 2904 LEDs; 8 Module = 3872 LEDs
-constexpr int  MODULES_Y        = 1;
-constexpr bool SERPENTINE       = true;   // Zeilen im Zickzack verdrahtet
-constexpr bool START_BOTTOM     = false;  // true: erste LED des Moduls ist unten statt oben
-
-// Position von R, G, B in der Übertragung. WS2812B: GRB = {1, 0, 2}
-constexpr uint8_t COLOR_ORDER[3] = {1, 0, 2};
+// All modules are chained on one data line: left to right, then top to bottom.
+constexpr blinky::MatrixConfig MATRIX = {
+  .moduleWidth  = 22,
+  .moduleHeight = 22,
+  .modulesX     = 6,          // 6 x 484 = 2904 LEDs; 8 modules = 3872 LEDs
+  .modulesY     = 1,
+  .serpentine   = true,       // rows are wired in a zigzag
+  .startBottom  = false,      // true: first LED of a module is at the bottom instead of the top
+  .colorOrder   = {1, 0, 2},  // position of R, G, B in the signal. WS2812B: GRB = {1, 0, 2}
+  .maxCurrentMa = MAX_CURRENT_MA,
+};
 
 // ================== SIGNAL ==================
 constexpr int DATA_PIN = 33;
-// true:  schnell. Null-Bits dauern nur 0,9 µs, Eins-Bits 1,2 µs (Grenzwerte der WS2812B-V5).
-// false: 1,25 µs je Bit wie im alten Datenblatt. Nehmen, wenn LEDs flackern
-//        oder falsche Farben zeigen (ältere WS2812B, neuere V6).
+// true:  fast. 0 bits take only 0.9 µs, 1 bits 1.2 µs (limits of the WS2812B-V5).
+// false: 1.25 µs per bit as in the old datasheet. Use it if LEDs flicker or show
+//        wrong colors (older WS2812B, newer V6).
 constexpr bool FAST_SIGNAL = true;
 
-// ================== ANZEIGE ==================
-constexpr int MAX_FPS      = 40;          // Bei vielen LEDs begrenzt die Datenleitung (siehe README)
-constexpr int SCROLL_SPEED = 40;          // Pixel pro Sekunde, gerundet auf ganze Pixel je Bild
-constexpr int TEXT_SCALE   = 3;           // 5x7-Font * 3 = 15x21 Pixel je Zeichen
-constexpr int STARS        = 30;          // Funkelnde Sterne hinter Text und Bildern, 0 = aus
-constexpr int STAR_LEVEL   = 110;         // Hellste Stufe der Sterne, 0..255. Dunkler = wirkt weiter hinten
-constexpr int STAR_GAP     = 3;           // So viele Pixel Abstand halten Sterne zu Text und Bildern
+// ================== DISPLAY ==================
+constexpr int MAX_FPS      = 40;          // With many LEDs the data line is the limit (see README)
+constexpr int SCROLL_SPEED = 40;          // Pixels per second, rounded to whole pixels per frame
+constexpr int TEXT_SCALE   = 3;           // 5x7 font * 3 = 15x21 pixels per character
+constexpr int STARS        = 30;          // Twinkling stars behind text and images, 0 = off
+constexpr int STAR_LEVEL   = 110;         // Brightest level of the stars, 0..255. Darker = looks further away
+constexpr int STAR_GAP     = 3;           // Distance in pixels the stars keep to text and images
+
+// ================== CHECKS (nothing to change below) ==================
+constexpr blinky::SignalTiming TIMING = FAST_SIGNAL ? blinky::FAST_TIMING : blinky::CLASSIC_TIMING;
+
+static_assert(blinky::isValid(MATRIX), "MATRIX is invalid or has more than 4000 LEDs");
+static_assert(TEXT_SCALE >= 1 && blinky::GLYPH_HEIGHT * TEXT_SCALE <= MATRIX.height(), "TEXT_SCALE does not fit the wall");
+static_assert(MAX_FPS >= 1 && MAX_FPS <= 100, "MAX_FPS must be between 1 and 100");
+static_assert(STARS >= 0 && STAR_GAP >= 0 && STAR_LEVEL >= 0 && STAR_LEVEL <= 255, "Invalid star settings");

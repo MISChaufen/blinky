@@ -1,40 +1,40 @@
 // 08_D1Mini_1GPIO
-// Texte und Bilder auf bis zu 4000 WS2812-LEDs mit einem D1 Mini ESP32.
-// Nur ein GPIO, Signal aus der RMT-Hardware (kein Bitbanging).
+// Texts and images on up to 4000 WS2812 LEDs with a D1 Mini ESP32 and a single GPIO.
+// The LED control lives in libraries/BlinkyLeds.
 //
-// Einstellungen: config.h      Texte und Bilder: content.h
-// Serieller Monitor (115200):  "b 80" = Helligkeit 0..255,  "?" = Status
+// Settings: config.h           Texts and images: content.h
+// Serial monitor (115200):     "b 80" = brightness 0..255,  "?" = status
 
+#include <BlinkyLeds.h>
 #include "config.h"
 #include "content.h"
-#include "led_output.h"
+#include "show.h"
 
-constexpr size_t ITEM_COUNT = sizeof(PLAYLIST) / sizeof(PLAYLIST[0]);
+blinky::LedMatrix matrix(MATRIX);
+blinky::Ws2812Rmt output;
+Show show(matrix, SHOW, PLAYLIST, PLAYLIST_LENGTH);
 
 uint8_t  brightness = BRIGHTNESS;
 uint8_t  shownBrightness = 0;
-size_t   itemIndex = 0;
-uint32_t itemMs = 0;
-uint32_t frameCount = 0;
-uint32_t nextFrame = 0;
-uint32_t workUs = 0;          // Rechenzeit + Wartezeit des letzten Bildes
+uint32_t nextFrameAt = 0;
+uint32_t workUs = 0;          // drawing + waiting time of the last frame
 uint32_t lastStart = 0;
-uint32_t intervalUs = 0;      // Abstand der letzten beiden Bilder
+uint32_t intervalUs = 0;      // time between the last two frames
 
 void fail(const char* what, esp_err_t err) {
   pinMode(LED_BUILTIN, OUTPUT);
   for (;;) {
-    Serial.printf("FEHLER: %s: %s\n", what, esp_err_to_name(err));
+    Serial.printf("ERROR: %s: %s\n", what, esp_err_to_name(err));
     digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));
     delay(500);
   }
 }
 
 void printStatus() {
-  Serial.printf("%d LEDs, %.1f Bilder/s, Helligkeit %u (ausgegeben %u), ca. %lu mA, "
-                "Rechnen + Warten %lu us, freier Heap %lu\n",
-                NUM_LEDS, intervalUs ? 1e6 / intervalUs : 0.0, brightness, shownBrightness,
-                (unsigned long)estimateCurrentMa(shownBrightness),
+  Serial.printf("%d LEDs, %.1f FPS, brightness %u (shown %u), approx. %lu mA, "
+                "drawing + waiting %lu us, free heap %lu\n",
+                matrix.ledCount(), intervalUs ? 1e6 / intervalUs : 0.0, brightness, shownBrightness,
+                (unsigned long)matrix.estimateCurrentMa(shownBrightness),
                 (unsigned long)workUs, (unsigned long)ESP.getFreeHeap());
 }
 
@@ -42,11 +42,11 @@ void handleLine(const char* line) {
   int value;
   if (sscanf(line, "b %d", &value) == 1 && value >= 0 && value <= 255) {
     brightness = value;
-    Serial.printf("Helligkeit %d\n", value);
+    Serial.printf("Brightness %d\n", value);
   } else if (line[0] == '?') {
     printStatus();
   } else if (line[0]) {
-    Serial.println("Befehle: b 0..255 | ?");
+    Serial.println("Commands: b 0..255 | ?");
   }
 }
 
@@ -67,31 +67,25 @@ void readSerial() {
 
 void setup() {
   Serial.begin(115200);
-  esp_err_t err = ledBegin();
-  if (err != ESP_OK) fail("LED-Ausgabe starten", err);
-  nextFrame = millis();
+  if (!matrix.begin()) fail("allocating the pixels", ESP_ERR_NO_MEM);
+  esp_err_t err = output.begin(DATA_PIN, matrix, TIMING);
+  if (err != ESP_OK) fail("starting the LED output", err);
+  nextFrameAt = millis();
 }
 
 void loop() {
   readSerial();
-  int32_t wait = nextFrame - millis();
+  int32_t wait = nextFrameAt - millis();
   if (wait > 0) { delay(wait); return; }
-  // Nach einer Verzögerung nicht hektisch aufholen
-  nextFrame = (wait < -FRAME_MS ? millis() : nextFrame) + FRAME_MS;
+  // Do not rush to catch up after a delay
+  nextFrameAt = (wait < -SHOW.frameMs ? millis() : nextFrameAt) + SHOW.frameMs;
 
   uint32_t start = micros();
   intervalUs = start - lastStart;
   lastStart = start;
-  if (!drawItem(PLAYLIST[itemIndex], itemMs, frameCount * 8)) {
-    itemIndex = (itemIndex + 1) % ITEM_COUNT;
-    itemMs = 0;
-    drawItem(PLAYLIST[itemIndex], 0, frameCount * 8);
-  }
-  shownBrightness = limitBrightness(brightness);
-  esp_err_t err = ledShow(shownBrightness);
-  if (err != ESP_OK) fail("Bild ausgeben", err);
-
+  show.nextFrame();
+  shownBrightness = matrix.limitBrightness(brightness);
+  esp_err_t err = output.show(matrix, shownBrightness);
+  if (err != ESP_OK) fail("sending a frame", err);
   workUs = micros() - start;
-  itemMs += FRAME_MS;
-  frameCount++;
 }
