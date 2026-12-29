@@ -15,7 +15,7 @@ void setup() {
 void loop() {
   static uint32_t phase = 0;
   matrix.clear();
-  blinky::drawText(matrix, 0, 7, "Hi!", 1, blinky::RAINBOW, phase += 16);
+  blinky::drawText(matrix, 0, 7, "Hi!", blinky::FONT_CLASSIC, 1, blinky::RAINBOW, phase += 16);
   output.show(matrix, matrix.limitBrightness(20));
   delay(25);
 }

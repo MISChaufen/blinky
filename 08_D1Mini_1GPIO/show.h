@@ -7,8 +7,9 @@
 struct Item {
   const char*   text;      // nullptr: image
   blinky::Image image;
-  int           scale;
+  int           scale;     // for texts the largest one, see drawContent
   uint32_t      color;     // text only
+  const blinky::Font* font;   // text only
   int           seconds;   // ignored when the item scrolls
 };
 
@@ -30,6 +31,7 @@ class Show {
   // Draws one item at a point in time. false: the item is finished, nothing was drawn.
   bool drawItem(const Item& item, uint32_t itemMs, uint32_t frame);
   // The same without stars.
+  // A text that is much too tall for the wall, such as "Äpfel" in large letters, gets smaller.
   bool drawContent(const Item& item, uint32_t itemMs, uint32_t frame);
 
   // true if there is no text or image within starGap pixels.

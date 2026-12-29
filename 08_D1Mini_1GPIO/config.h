@@ -26,10 +26,14 @@ constexpr int DATA_PIN = 33;
 //        wrong colors (older WS2812B, newer V6).
 constexpr bool FAST_SIGNAL = true;
 
+// ================== FONT ==================
+// FONT_CLASSIC: 5x7 pixels, light      FONT_40C3: 10 pixels high, bold (Jersey 10, used by the 40C3)
+constexpr const blinky::Font& FONT = blinky::FONT_CLASSIC;
+constexpr int TEXT_SCALE = blinky::largestScale(FONT, MATRIX.height());   // as large as possible, or a number
+
 // ================== DISPLAY ==================
 constexpr int MAX_FPS      = 40;          // With many LEDs the data line is the limit (see README)
 constexpr int SCROLL_SPEED = 40;          // Pixels per second, rounded to whole pixels per frame
-constexpr int TEXT_SCALE   = 3;           // 5x7 font * 3 = 15x21 pixels per character
 constexpr int STARS        = 30;          // Twinkling stars behind text and images, 0 = off
 constexpr int STAR_LEVEL   = 110;         // Brightest level of the stars, 0..255. Darker = looks further away
 constexpr int STAR_GAP     = 3;           // Distance in pixels the stars keep to text and images
@@ -38,6 +42,6 @@ constexpr int STAR_GAP     = 3;           // Distance in pixels the stars keep t
 constexpr blinky::SignalTiming TIMING = FAST_SIGNAL ? blinky::FAST_TIMING : blinky::CLASSIC_TIMING;
 
 static_assert(blinky::isValid(MATRIX), "MATRIX is invalid or has more than 4000 LEDs");
-static_assert(TEXT_SCALE >= 1 && blinky::GLYPH_HEIGHT * TEXT_SCALE <= MATRIX.height(), "TEXT_SCALE does not fit the wall");
+static_assert(TEXT_SCALE >= 1 && FONT.capHeight * TEXT_SCALE <= MATRIX.height(), "TEXT_SCALE does not fit the wall");
 static_assert(MAX_FPS >= 1 && MAX_FPS <= 100, "MAX_FPS must be between 1 and 100");
 static_assert(STARS >= 0 && STAR_GAP >= 0 && STAR_LEVEL >= 0 && STAR_LEVEL <= 255, "Invalid star settings");

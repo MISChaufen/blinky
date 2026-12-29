@@ -2,7 +2,6 @@
 #include <BlinkyLeds.h>
 #include <set>
 #include <string>
-#include "Font.h"
 #include "check.h"
 
 using namespace blinky;
@@ -126,18 +125,17 @@ TEST(timing) {
 static int glyph(const char* s) { int g = nextGlyph(s); CHECK(*s == 0); return g; }
 
 TEST(utf8_text) {
-  CHECK(sizeof(FONT) / 5 == 102);
   CHECK(glyph("A") == 'A' - 32 && glyph("Ä") == 95 && glyph("ß") == 101);
   CHECK(glyph("–") == '-' - 32 && glyph("€") == '?' - 32 && glyph("😀") == '?' - 32);
   // Broken UTF-8 must not read past the end
   CHECK(glyph("\xC3") == '?' - 32 && glyph("\xE2\x80") == '?' - 32 && glyph("\x80") == '?' - 32);
-  CHECK(textWidth("", 3) == 0 && textWidth("A", 3) == 15 && textWidth("Äb", 2) == 22);
+  CHECK(textWidth("", FONT_CLASSIC, 3) == 0 && textWidth("A", FONT_CLASSIC, 3) == 15 && textWidth("Äb", FONT_CLASSIC, 2) == 22);
 }
 
 TEST(draw_text) {
   LedMatrix m({});
   CHECK(m.begin());
-  drawText(m, 2, 3, "I", 1, 0x102030);   // columns 1 to 3 of the glyph: 41 7F 41
+  drawText(m, 2, 3, "I", FONT_CLASSIC, 1, 0x102030);   // columns 1 to 3 of the glyph: 41 7F 41
   std::string picture;
   for (int y = 3; y < 10; y++) {
     for (int x = 2; x < 7; x++) picture += m.pixel(x, y)[0] ? '#' : '.';
@@ -146,7 +144,54 @@ TEST(draw_text) {
   CHECK(picture == ".###.\n..#..\n..#..\n..#..\n..#..\n..#..\n.###.\n");
   const uint8_t* p = m.pixel(4, 5);
   CHECK(p[0] == 0x10 && p[1] == 0x20 && p[2] == 0x30);
-  for (int x = -60; x < 40; x++) drawText(m, x, x / 2, "Wide text", 3, RAINBOW, x + 60);   // clipping
+  for (const Font* font : {&FONT_CLASSIC, &FONT_40C3})   // clipping on all sides
+    for (int x = -60; x < 40; x++) drawText(m, x, x / 2, "Wide Äg", *font, 3, RAINBOW, x + 60);
+}
+
+TEST(fonts_are_complete) {
+  for (const Font* font : {&FONT_CLASSIC, &FONT_40C3})
+    for (int i = 0; i < GLYPH_COUNT; i++) {
+      const Glyph& g = font->glyphs[i];
+      CHECK(g.width >= 1 && g.width <= 12);
+      int ink = 0;
+      for (int c = 0; c < 12; c++) { CHECK(c < g.width || !g.columns[c]); ink |= g.columns[c]; }
+      CHECK(ink || i == 0);   // only the space is empty
+    }
+  static_assert(largestScale(FONT_CLASSIC, 22) == 3 && largestScale(FONT_40C3, 22) == 2);
+  static_assert(largestScale(FONT_40C3, 5) == 1);
+}
+
+TEST(font_40c3) {
+  LedMatrix m({});
+  CHECK(m.begin());
+  drawText(m, 1, 5, "Äg", FONT_40C3, 1, 0xFFFFFF);   // y = 5 is the top of the capital letters
+  std::string picture;
+  for (int y = 2; y < 17; y++) {
+    for (int x = 1; x < 16; x++) picture += m.pixel(x, y)[0] ? '#' : '.';
+    picture += '\n';
+  }
+  CHECK(picture ==
+    ".##.##.........\n"
+    ".##.##.........\n"
+    "...............\n"
+    "...#...........\n"
+    "..###..........\n"
+    ".#####...######\n"
+    "###.###.#######\n"
+    "##...##.##...##\n"
+    "##...##.##...##\n"
+    "#######.##...##\n"
+    "#######.#######\n"
+    "##...##..###.##\n"
+    "##...##......##\n"
+    "........#######\n"
+    ".........#####.\n"
+  );
+  CHECK(textWidth("Äg", FONT_40C3, 2) == 2 * 15);
+  auto rows = [](const char* s, const Font& f) { Overhang o = textOverhang(s, f); return o.above * 10 + o.below; };
+  CHECK(rows("Hello", FONT_40C3) == 0 && rows("Happy", FONT_40C3) == 2);
+  CHECK(rows("grün", FONT_40C3) == 12 && rows("Äg", FONT_40C3) == 32);
+  CHECK(rows("Äg,", FONT_CLASSIC) == 0);
 }
 
 TEST(draw_image) {

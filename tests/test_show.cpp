@@ -1,4 +1,4 @@
-// The playlist of sketch 08 with its real settings.
+// The playlist of sketch 08 with its real settings, in every font.
 #include <set>
 #include "check.h"
 #include "content.h"
@@ -11,12 +11,25 @@ struct Fixture {
   Fixture() { CHECK(matrix.begin()); }
 };
 static int widthOf(const Item& it) {
-  return it.text ? textWidth(it.text, it.scale) : imageWidth(it.image, it.scale);
+  return it.text ? textWidth(it.text, *it.font, it.scale) : imageWidth(it.image, it.scale);
+}
+
+// The playlist as configured, and with all texts in each of the fonts
+static std::vector<Item> allItems() {
+  std::vector<Item> items(PLAYLIST, PLAYLIST + PLAYLIST_LENGTH);
+  for (const Font* font : {&FONT_CLASSIC, &FONT_40C3})
+    for (Item it : PLAYLIST)
+      if (it.text) {
+        it.font = font;
+        it.scale = largestScale(*font, MATRIX.height());
+        items.push_back(it);
+      }
+  return items;
 }
 
 TEST(every_item_ends_and_is_visible) {
   Fixture f;
-  for (const Item& it : PLAYLIST) {
+  for (const Item& it : allItems()) {
     bool scrolls = widthOf(it) > MATRIX.width();
     uint32_t end = scrolls ? (MATRIX.width() + widthOf(it)) / f.show.scrollStep() * SHOW.frameMs : it.seconds * 1000;
     uint32_t ms = 0, frame = 0, most = 0;
@@ -44,7 +57,7 @@ TEST(playlist_advances_and_repeats) {
 TEST(stars_stay_behind_the_content) {
   Fixture f;
   int stars = 0;
-  for (const Item& it : PLAYLIST)
+  for (const Item& it : allItems())
     for (uint32_t frame = 0; f.show.drawContent(it, frame * SHOW.frameMs, frame); frame++) {
       std::vector<uint8_t> before;
       std::set<const uint8_t*> free;
@@ -68,6 +81,32 @@ TEST(stars_stay_behind_the_content) {
   CHECK(STARS == 0 || stars > 0);
 }
 
+// First and last lit row of a text, and whether pixels are cut off
+static void rowsOf(const char* s, const Font& font, int scale, int& first, int& last) {
+  Fixture f;
+  CHECK(f.show.drawContent(text(s, 0xFFFFFF, 5, font, scale), 0, 0));
+  first = -1;
+  for (int y = 0; y < MATRIX.height(); y++)
+    for (int x = 0; x < MATRIX.width(); x++)
+      if (f.matrix.pixel(x, y)[0]) { if (first < 0) first = y; last = y; }
+}
+
+TEST(texts_fit_vertically) {
+  static_assert(MATRIX.height() == 22, "expected rows below are for 22 rows");
+  int first, last;
+  rowsOf("Hello", FONT_CLASSIC, 3, first, last);   CHECK(first == 0 && last == 20);
+  rowsOf("Hello", FONT_40C3, 2, first, last);      CHECK(first == 1 && last == 20);
+  rowsOf("H\u00FCtte", FONT_40C3, 2, first, last); CHECK(first == 0 && last == 21);   // umlaut fits exactly
+  rowsOf("Happy", FONT_40C3, 2, first, last);      CHECK(first == 0 && last == 21);   // loses one pixel row each
+  rowsOf("\u00C4pfel", FONT_40C3, 2, first, last); CHECK(first == 3 && last == 17);   // too tall: scale 1
+}
+
+TEST(each_text_can_have_its_own_font) {
+  constexpr Item normal = text("Hi", RAINBOW), special = text("Hi", RAINBOW, 5, FONT_40C3, 1);
+  static_assert(normal.font == &FONT && normal.scale == TEXT_SCALE);
+  static_assert(special.font == &FONT_40C3 && special.scale == 1);
+}
+
 TEST(star_gap) {
   Fixture f;
   f.matrix.fillBlock(50, 10, 1, 0x010000);
@@ -83,7 +122,7 @@ TEST(stars_can_be_switched_off) {
   config.stars = 0;
   Show show(matrix, config, PLAYLIST, PLAYLIST_LENGTH);
   std::vector<uint8_t> a(matrix.frameBytes()), b(matrix.frameBytes());
-  for (const Item& it : PLAYLIST) {
+  for (const Item& it : allItems()) {
     CHECK(show.drawContent(it, 0, 5)); matrix.encode(a.data(), 255);
     CHECK(show.drawItem(it, 0, 5));    matrix.encode(b.data(), 255);
     CHECK(a == b);
@@ -95,7 +134,7 @@ TEST(every_frame_is_sent_in_time) {
   Fixture f;
   std::vector<uint8_t> out(f.matrix.frameBytes());
   int longest = 0;
-  for (const Item& it : PLAYLIST)
+  for (const Item& it : allItems())
     for (uint32_t frame = 0; f.show.drawItem(it, frame * SHOW.frameMs, frame); frame++) {
       f.matrix.encode(out.data(), f.matrix.limitBrightness(BRIGHTNESS));
       int64_t ones = 0, bits = out.size() * 8;

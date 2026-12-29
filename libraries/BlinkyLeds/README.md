@@ -24,7 +24,7 @@ void setup() {
 
 void loop() {
   matrix.clear();
-  blinky::drawText(matrix, 0, 0, "Hello!", 3, blinky::RAINBOW);
+  blinky::drawText(matrix, 0, 0, "Hello!", blinky::FONT_CLASSIC, 3, blinky::RAINBOW);
   output.show(matrix, matrix.limitBrightness(22));
 }
 ```
@@ -63,12 +63,12 @@ A complete sketch with error handling is in [`examples/Minimal`](examples/Minima
 
 | Function | Purpose |
 |---|---|
-| `drawText(matrix, x, y, text, scale, color, phase)` | UTF-8 text in `0xRRGGBB` or `RAINBOW`; `phase` moves the rainbow |
+| `drawText(matrix, x, y, text, font, scale, color, phase)` | UTF-8 text in `0xRRGGBB` or `RAINBOW`; `phase` moves the rainbow. `y` is the top of the capital letters |
 | `drawImage(matrix, x, y, image, scale)` | Image made of strings, one character per pixel |
-| `textWidth(text, scale)`, `imageWidth(image, scale)` | Width in pixels, for centering and scrolling |
+| `textWidth(text, font, scale)`, `imageWidth(image, scale)` | Width in pixels, for centering and scrolling |
+| `textOverhang(text, font)` | Font rows a text needs above and below its capital letters |
 | `rainbow(hue)` | Color wheel with 1536 steps |
 
-The font has 5 × 7 pixels and knows ASCII and German umlauts, other characters appear as `?`.
 Anything outside the wall is cut off, so scrolling only means changing `x`. Image colors are
 `R` `G` `B` `Y` `C` `M` `O` `W`, everything else is off:
 
@@ -76,6 +76,24 @@ Anything outside the wall is cut off, so scrolling only means changing `x`. Imag
 constexpr const char* ROWS[] = {".R.", "RRR", ".R."};
 constexpr blinky::Image PLUS = {ROWS, 3};
 ```
+
+### Fonts
+
+| Font | Capital letters | Overhang |
+|---|---|---|
+| `FONT_CLASSIC` | 7 rows, 5 columns | none |
+| `FONT_40C3` | 10 rows, different widths | up to 3 rows above (Ä) and 2 below (g) |
+
+Both know ASCII and the German umlauts, other characters appear as `?`.
+`largestScale(font, height)` returns the largest scale that fits the wall.
+
+`FONT_40C3` is Jersey 10, the font of the 40th Chaos Communication Congress, from its
+[style guide](https://events.ccc.de/congress/2026/infos/styleguide/). It is under the
+[SIL Open Font License 1.1](src/Font40C3-LICENSE.txt), not under MIT: keep its license file when you
+pass the library on.
+
+To add another pixel font, convert it with `tools/convert_font.py` of the blinky repository and wrap
+the result in a header like `Font40C3.h`.
 
 ### `Ws2812Rmt`: the output (ESP32 only)
 

@@ -26,8 +26,20 @@ bool Show::drawItem(const Item& item, uint32_t itemMs, uint32_t frame) {
 }
 
 bool Show::drawContent(const Item& item, uint32_t itemMs, uint32_t frame) {
-  int w = item.text ? textWidth(item.text, item.scale) : imageWidth(item.image, item.scale);
-  int h = (item.text ? GLYPH_HEIGHT : item.image.rowCount) * item.scale;
+  int scale = item.scale;
+  int w, h, above = 0;   // above: pixels of umlauts over the capital letters
+  if (item.text) {
+    Overhang over = textOverhang(item.text, *item.font);
+    int rows = over.above + item.font->capHeight + over.below;
+    // Losing one row of the font at the top and bottom keeps a text readable, more does not
+    while (scale > 1 && (rows - 2) * scale > matrix_.height()) scale--;
+    w = textWidth(item.text, *item.font, scale);
+    h = rows * scale;
+    above = over.above * scale;
+  } else {
+    w = imageWidth(item.image, scale);
+    h = item.image.rowCount * scale;
+  }
   int x;
   if (w > matrix_.width()) {
     x = matrix_.width() - (int)(itemMs / config_.frameMs) * scrollStep_;
@@ -38,8 +50,8 @@ bool Show::drawContent(const Item& item, uint32_t itemMs, uint32_t frame) {
   }
   int y = (matrix_.height() - h) / 2;
   matrix_.clear();
-  if (item.text) drawText(matrix_, x, y, item.text, item.scale, item.color, frame * 8);
-  else           drawImage(matrix_, x, y, item.image, item.scale);
+  if (item.text) drawText(matrix_, x, y + above, item.text, *item.font, scale, item.color, frame * 8);
+  else           drawImage(matrix_, x, y, item.image, scale);
   return true;
 }
 
