@@ -1,5 +1,6 @@
 // Wiring, drawing, brightness, current limit and timing of the BlinkyLeds library.
 #include <BlinkyLeds.h>
+#include <algorithm>
 #include <set>
 #include <string>
 #include "check.h"
@@ -129,13 +130,13 @@ TEST(utf8_text) {
   CHECK(glyph("–") == '-' - 32 && glyph("€") == '?' - 32 && glyph("😀") == '?' - 32);
   // Broken UTF-8 must not read past the end
   CHECK(glyph("\xC3") == '?' - 32 && glyph("\xE2\x80") == '?' - 32 && glyph("\x80") == '?' - 32);
-  CHECK(textWidth("", FONT_CLASSIC, 3) == 0 && textWidth("A", FONT_CLASSIC, 3) == 15 && textWidth("Äb", FONT_CLASSIC, 2) == 22);
+  CHECK(textWidth("", FONT_CLASSIC, 300) == 0 && textWidth("A", FONT_CLASSIC, 300) == 15 && textWidth("Äb", FONT_CLASSIC, 200) == 22);
 }
 
 TEST(draw_text) {
   LedMatrix m({});
   CHECK(m.begin());
-  drawText(m, 2, 3, "I", FONT_CLASSIC, 1, 0x102030);   // columns 1 to 3 of the glyph: 41 7F 41
+  drawText(m, 2, 3, "I", FONT_CLASSIC, 100, 0x102030);   // columns 1 to 3 of the glyph: 41 7F 41
   std::string picture;
   for (int y = 3; y < 10; y++) {
     for (int x = 2; x < 7; x++) picture += m.pixel(x, y)[0] ? '#' : '.';
@@ -145,7 +146,7 @@ TEST(draw_text) {
   const uint8_t* p = m.pixel(4, 5);
   CHECK(p[0] == 0x10 && p[1] == 0x20 && p[2] == 0x30);
   for (const Font* font : {&FONT_CLASSIC, &FONT_40C3})   // clipping on all sides
-    for (int x = -60; x < 40; x++) drawText(m, x, x / 2, "Wide Äg", *font, 3, RAINBOW, x + 60);
+    for (int x = -60; x < 40; x++) drawText(m, x, x / 2, "Wide Äg", *font, 300, RAINBOW, x + 60);
 }
 
 TEST(fonts_are_complete) {
@@ -157,14 +158,14 @@ TEST(fonts_are_complete) {
       for (int c = 0; c < 12; c++) { CHECK(c < g.width || !g.columns[c]); ink |= g.columns[c]; }
       CHECK(ink || i == 0);   // only the space is empty
     }
-  static_assert(largestScale(FONT_CLASSIC, 22) == 3 && largestScale(FONT_40C3, 22) == 2);
-  static_assert(largestScale(FONT_40C3, 5) == 1);
+  static_assert(largestSize(FONT_CLASSIC, 22) == 300 && largestSize(FONT_40C3, 22) == 200);
+  static_assert(largestSize(FONT_40C3, 5) == 100);
 }
 
 TEST(font_40c3) {
   LedMatrix m({});
   CHECK(m.begin());
-  drawText(m, 1, 5, "Äg", FONT_40C3, 1, 0xFFFFFF);   // y = 5 is the top of the capital letters
+  drawText(m, 1, 5, "Äg", FONT_40C3, 100, 0xFFFFFF);   // y = 5 is the top of the capital letters
   std::string picture;
   for (int y = 2; y < 17; y++) {
     for (int x = 1; x < 16; x++) picture += m.pixel(x, y)[0] ? '#' : '.';
@@ -187,11 +188,37 @@ TEST(font_40c3) {
     "........#######\n"
     ".........#####.\n"
   );
-  CHECK(textWidth("Äg", FONT_40C3, 2) == 2 * 15);
+  CHECK(textWidth("Äg", FONT_40C3, 200) == 2 * 15);
   auto rows = [](const char* s, const Font& f) { Overhang o = textOverhang(s, f); return o.above * 10 + o.below; };
   CHECK(rows("Hello", FONT_40C3) == 0 && rows("Happy", FONT_40C3) == 2);
   CHECK(rows("grün", FONT_40C3) == 12 && rows("Äg", FONT_40C3) == 32);
   CHECK(rows("Äg,", FONT_CLASSIC) == 0);
+}
+
+TEST(text_sizes_in_between) {
+  static_assert(scaled(4, 125) == 5 && scaled(3, 125) == 3 && scaled(-1, 125) == -2 && scaled(-4, 125) == -5);
+  LedMatrix m({.modulesX = 2});
+  CHECK(m.begin());
+  for (const Font* font : {&FONT_CLASSIC, &FONT_40C3})
+    for (const char* s : {"H", "M", "Hg", "\u00C4", "x-"})
+      for (int percent = 100; percent <= 200; percent += 5) {
+        // The lit area must match textWidth and textOverhang, with no lit row or column lost
+        m.clear();
+        drawText(m, 3, 6, s, *font, percent, 0xFFFFFF);
+        int left = 99, right = -1, top = 99, bottom = -1;
+        for (int y = 0; y < m.height(); y++)
+          for (int x = 0; x < m.width(); x++)
+            if (m.pixel(x, y)[0]) {
+              if (x < left) left = x;
+              if (x > right) right = x;
+              if (y < top) top = y;
+              bottom = y;
+            }
+        Overhang over = textOverhang(s, *font);
+        CHECK(left == 3 && right - left + 1 == textWidth(s, *font, percent));
+        if (s[0] != 'x') CHECK(top == std::max(0, 6 + scaled(-over.above, percent)));
+        CHECK(bottom == std::min(21, 5 + scaled(font->capHeight + over.below, percent)));
+      }
 }
 
 TEST(draw_image) {

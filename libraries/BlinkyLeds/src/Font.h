@@ -17,10 +17,17 @@ struct Font {
   int capHeight;          // rows of a capital letter
 };
 
-// Largest scale at which capital letters fit the height, at least 1.
-constexpr int largestScale(const Font& font, int height) {
-  int scale = height / font.capHeight;
-  return scale > 1 ? scale : 1;
+// Where a row or column of the font starts at a text size in percent. In between
+// multiples of 100, some rows and columns get one LED more than others.
+constexpr int scaled(int position, int percent) {
+  int product = position * percent;
+  return product >= 0 ? product / 100 : -((99 - product) / 100);   // rounds down
+}
+
+// Largest even text size (100, 200, ...) at which capital letters fit the height, at least 100.
+constexpr int largestSize(const Font& font, int height) {
+  int factor = height / font.capHeight;
+  return factor > 1 ? factor * 100 : 100;
 }
 
 }  // namespace blinky

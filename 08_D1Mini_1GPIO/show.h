@@ -7,7 +7,8 @@
 struct Item {
   const char*   text;      // nullptr: image
   blinky::Image image;
-  int           scale;     // for texts the largest one, see drawContent
+  int           scale;     // image only: LEDs per pixel
+  int           textSize;  // text only: percent, may be lowered by drawContent
   uint32_t      color;     // text only
   const blinky::Font* font;   // text only
   int           seconds;   // ignored when the item scrolls

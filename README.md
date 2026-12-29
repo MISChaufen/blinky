@@ -108,17 +108,18 @@ constexpr const blinky::Font& FONT = blinky::FONT_40C3;   // or blinky::FONT_CLA
 | `FONT_CLASSIC` | 5 × 7 pixels, light, all characters equally wide |
 | `FONT_40C3` (default) | [Jersey 10](https://events.ccc.de/congress/2026/infos/styleguide/) from the official 40C3 style guide: bold, capitals 10 pixels high |
 
-`TEXT_SCALE` sets the text size. On 22 rows, `FONT_40C3` fits at scale 1 and 2, `FONT_CLASSIC` up to
-3. `blinky::largestScale(FONT, MATRIX.height())` always picks the largest one.
+`TEXT_SIZE` sets the text size in percent, 100 is one LED per pixel of the font. Multiples of 100 look
+cleanest; in between, some lines get one LED thicker. On 22 rows, `FONT_40C3` fits up to 220 and
+`FONT_CLASSIC` up to 328. `blinky::largestSize(FONT, MATRIX.height())` picks the largest multiple of 100.
 
-A single text can also have its own font and scale:
+A single text can also have its own font and size:
 
 ```cpp
-text("Model:Citizen", RAINBOW, 5, blinky::FONT_CLASSIC, 3),
+text("Model:Citizen", RAINBOW, 5, blinky::FONT_CLASSIC, 300),
 ```
 
-On 22 rows, `FONT_40C3` at scale 2 loses one row of LEDs at the top and bottom in words with
-letters like "g" or "p". Texts that are much too tall, such as "Äpfel", are shown at scale 1.
+On 22 rows, `FONT_40C3` at size 200 loses one row of LEDs at the top and bottom in words with
+letters like "g" or "p". Texts that are much too tall, such as "Äpfel", are shown at size 100.
 
 ## Settings
 
@@ -139,8 +140,8 @@ explanation.
 | `MAX_FPS` | `40` | Upper limit, only reached with few LEDs |
 | `SCROLL_SPEED` | `40` | Scrolling speed in pixels per second |
 | `FONT` | `FONT_40C3` | Font for all texts, see [Fonts](#fonts) |
-| `TEXT_SCALE` | `1` | Text size, see [Fonts](#fonts) |
-| `STARS` | `40` | Number of stars, `0` = off |
+| `TEXT_SIZE` | `125` | Text size in percent, see [Fonts](#fonts) |
+| `STARS` | `80` | Number of stars, `0` = off |
 | `STAR_LEVEL` | `110` | Highest brightness of a star, 0 to 255 |
 | `STAR_GAP` | `3` | Distance in pixels the stars keep to text and images |
 

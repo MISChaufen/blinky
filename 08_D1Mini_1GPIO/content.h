@@ -4,12 +4,12 @@
 #include "show.h"
 
 constexpr Item text(const char* s, uint32_t color, int seconds = 5,
-                    const blinky::Font& font = FONT, int scale = TEXT_SCALE) {
-  return {s, {}, scale, color, &font, seconds};
+                    const blinky::Font& font = FONT, int size = TEXT_SIZE) {
+  return {s, {}, 1, size, color, &font, seconds};
 }
 template <size_t N>
 constexpr Item image(const char* const (&rows)[N], int scale, int seconds = 5) {
-  return {nullptr, {rows, (int)N}, scale, 0, nullptr, seconds};
+  return {nullptr, {rows, (int)N}, scale, 100, 0, nullptr, seconds};
 }
 
 // ================== IMAGES ==================
@@ -51,7 +51,7 @@ constexpr const char* SMILEY[] = {
 // ================== PLAYLIST ==================
 // text(content, color, seconds)      color: 0xRRGGBB or RAINBOW
 // image(image, scale, seconds)
-// A text can have its own font and scale:  text("Hi", RAINBOW, 5, blinky::FONT_40C3, 2)
+// A text can have its own font and size:  text("Hi", RAINBOW, 5, blinky::FONT_40C3, 200)
 // Anything too wide for the wall scrolls through once (seconds are ignored then).
 using blinky::RAINBOW;
 

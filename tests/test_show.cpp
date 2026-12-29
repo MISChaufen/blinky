@@ -11,7 +11,7 @@ struct Fixture {
   Fixture() { CHECK(matrix.begin()); }
 };
 static int widthOf(const Item& it) {
-  return it.text ? textWidth(it.text, *it.font, it.scale) : imageWidth(it.image, it.scale);
+  return it.text ? textWidth(it.text, *it.font, it.textSize) : imageWidth(it.image, it.scale);
 }
 
 // The playlist as configured, and with all texts in each of the fonts
@@ -21,7 +21,7 @@ static std::vector<Item> allItems() {
     for (Item it : PLAYLIST)
       if (it.text) {
         it.font = font;
-        it.scale = largestScale(*font, MATRIX.height());
+        it.textSize = largestSize(*font, MATRIX.height());
         items.push_back(it);
       }
   return items;
@@ -82,9 +82,9 @@ TEST(stars_stay_behind_the_content) {
 }
 
 // First and last lit row of a text, and whether pixels are cut off
-static void rowsOf(const char* s, const Font& font, int scale, int& first, int& last) {
+static void rowsOf(const char* s, const Font& font, int size, int& first, int& last) {
   Fixture f;
-  CHECK(f.show.drawContent(text(s, 0xFFFFFF, 5, font, scale), 0, 0));
+  CHECK(f.show.drawContent(text(s, 0xFFFFFF, 5, font, size), 0, 0));
   first = -1;
   for (int y = 0; y < MATRIX.height(); y++)
     for (int x = 0; x < MATRIX.width(); x++)
@@ -94,17 +94,18 @@ static void rowsOf(const char* s, const Font& font, int scale, int& first, int& 
 TEST(texts_fit_vertically) {
   static_assert(MATRIX.height() == 22, "expected rows below are for 22 rows");
   int first, last;
-  rowsOf("Hello", FONT_CLASSIC, 3, first, last);   CHECK(first == 0 && last == 20);
-  rowsOf("Hello", FONT_40C3, 2, first, last);      CHECK(first == 1 && last == 20);
-  rowsOf("H\u00FCtte", FONT_40C3, 2, first, last); CHECK(first == 0 && last == 21);   // umlaut fits exactly
-  rowsOf("Happy", FONT_40C3, 2, first, last);      CHECK(first == 0 && last == 21);   // loses one pixel row each
-  rowsOf("\u00C4pfel", FONT_40C3, 2, first, last); CHECK(first == 3 && last == 17);   // too tall: scale 1
+  rowsOf("Hello", FONT_CLASSIC, 300, first, last);   CHECK(first == 0 && last == 20);
+  rowsOf("Hello", FONT_40C3, 200, first, last);      CHECK(first == 1 && last == 20);
+  rowsOf("H\u00FCtte", FONT_40C3, 200, first, last); CHECK(first == 0 && last == 21);   // umlaut fits exactly
+  rowsOf("Happy", FONT_40C3, 200, first, last);      CHECK(first == 0 && last == 21);   // loses one pixel row each
+  rowsOf("Hello", FONT_40C3, 125, first, last);    CHECK(first == 5 && last == 16);
+  rowsOf("\u00C4pfel", FONT_40C3, 200, first, last); CHECK(first == 3 && last == 17);   // too tall: size 100
 }
 
 TEST(each_text_can_have_its_own_font) {
-  constexpr Item normal = text("Hi", RAINBOW), special = text("Hi", RAINBOW, 5, FONT_40C3, 1);
-  static_assert(normal.font == &FONT && normal.scale == TEXT_SCALE);
-  static_assert(special.font == &FONT_40C3 && special.scale == 1);
+  constexpr Item normal = text("Hi", RAINBOW), special = text("Hi", RAINBOW, 5, FONT_40C3, 150);
+  static_assert(normal.font == &FONT && normal.textSize == TEXT_SIZE);
+  static_assert(special.font == &FONT_40C3 && special.textSize == 150);
 }
 
 TEST(star_gap) {

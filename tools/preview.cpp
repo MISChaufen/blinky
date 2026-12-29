@@ -15,7 +15,7 @@ int main(int argc, char**) {
   fprintf(stderr, "%d %d %d\n", matrix.width(), matrix.height(), SHOW.frameMs);
   if (argc > 1) {
     for (const blinky::Font* font : {&blinky::FONT_CLASSIC, &blinky::FONT_40C3}) {
-      show.drawContent(text("Hi 40C3", RAINBOW, 1, *font, blinky::largestScale(*font, matrix.height())), 0, 0);
+      show.drawContent(text("Hi 40C3", RAINBOW, 1, *font, blinky::largestSize(*font, matrix.height())), 0, 0);
       write(matrix);
     }
     return 0;

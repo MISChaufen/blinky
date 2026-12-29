@@ -51,15 +51,14 @@ int nextGlyph(const char*& p) {
   }
 }
 
-int textWidth(const char* s, const Font& font, int scale) {
-  int width = 0;
-  bool gap = false;   // the gap after the last character does not count
+int textWidth(const char* s, const Font& font, int percent) {
+  int width = 0, gap = 0;   // the gap after the last character does not count
   while (*s) {
     const Glyph& glyph = font.glyphs[nextGlyph(s)];
-    width += glyph.width;
-    gap = !glyph.columns[glyph.width - 1];
+    width += scaled(glyph.width, percent);
+    gap = glyph.columns[glyph.width - 1] ? 0 : scaled(glyph.width, percent) - scaled(glyph.width - 1, percent);
   }
-  return (width - gap) * scale;
+  return width - gap;
 }
 
 Overhang textOverhang(const char* s, const Font& font) {
@@ -86,16 +85,21 @@ int imageWidth(const Image& image, int scale) {
   return w * scale;
 }
 
-void drawText(LedMatrix& matrix, int x, int y, const char* s, const Font& font, int scale, uint32_t color,
+void drawText(LedMatrix& matrix, int x, int y, const char* s, const Font& font, int percent, uint32_t color,
               uint32_t phase) {
   while (*s && x < matrix.width()) {
     const Glyph& glyph = font.glyphs[nextGlyph(s)];
-    for (int col = 0; col < glyph.width; col++, x += scale) {
-      if (x <= -scale || x >= matrix.width()) continue;
-      uint32_t rgb = color == RAINBOW ? rainbow((x + scale) * 12 + phase) : color;
+    for (int col = 0; col < glyph.width; col++) {
+      int left = x + scaled(col, percent), right = x + scaled(col + 1, percent);
+      if (right <= 0 || left >= matrix.width()) continue;
+      uint32_t rgb = color == RAINBOW ? rainbow((left + (percent + 99) / 100) * 12 + phase) : color;
       for (int bit = 0; bit < 16; bit++)
-        if (glyph.columns[col] >> bit & 1) matrix.fillBlock(x, y + (bit - font.capTop) * scale, scale, rgb);
+        if (glyph.columns[col] >> bit & 1) {
+          int top = scaled(bit - font.capTop, percent), bottom = scaled(bit - font.capTop + 1, percent);
+          matrix.fillRect(left, y + top, right - left, bottom - top, rgb);
+        }
     }
+    x += scaled(glyph.width, percent);
   }
 }
 
