@@ -105,13 +105,13 @@ constexpr const blinky::Font& FONT = blinky::FONT_40C3;   // or blinky::FONT_CLA
 
 | Font | Look |
 |---|---|
-| `FONT_CLASSIC` (default) | 5 × 7 pixels, light, all characters equally wide |
-| `FONT_40C3` | [Jersey 10](https://events.ccc.de/congress/2026/infos/styleguide/) from the official 40C3 style guide: bold, capitals 10 pixels high |
+| `FONT_CLASSIC` | 5 × 7 pixels, light, all characters equally wide |
+| `FONT_40C3` (default) | [Jersey 10](https://events.ccc.de/congress/2026/infos/styleguide/) from the official 40C3 style guide: bold, capitals 10 pixels high |
 
 The text size adapts to the font. A single text can also have its own font and scale:
 
 ```cpp
-text("Model:Citizen", RAINBOW, 5, blinky::FONT_40C3, 2),
+text("Model:Citizen", RAINBOW, 5, blinky::FONT_CLASSIC, 3),
 ```
 
 On 22 rows, `FONT_40C3` at scale 2 loses one row of LEDs at the top and bottom in words with
@@ -124,7 +124,7 @@ explanation.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `BRIGHTNESS` | `22` | Brightness at startup, 0 to 255 |
+| `BRIGHTNESS` | `14` | Brightness at startup, 0 to 255 |
 | `MAX_CURRENT_MA` | `10000` | Estimated current limit for all LEDs, in mA |
 | `.moduleWidth`, `.moduleHeight` | `22`, `22` | LEDs per module |
 | `.modulesX`, `.modulesY` | `6`, `1` | Arrangement of the modules, at most 4000 LEDs in total |
@@ -135,7 +135,7 @@ explanation.
 | `FAST_SIGNAL` | `true` | Shorter pulses for a higher frame rate, see below |
 | `MAX_FPS` | `40` | Upper limit, only reached with few LEDs |
 | `SCROLL_SPEED` | `40` | Scrolling speed in pixels per second |
-| `FONT` | `FONT_CLASSIC` | Font for all texts, see [Fonts](#fonts) |
+| `FONT` | `FONT_40C3` | Font for all texts, see [Fonts](#fonts) |
 | `TEXT_SCALE` | automatic | Text size: as large as possible, or a fixed number |
 | `STARS` | `30` | Number of stars, `0` = off |
 | `STAR_LEVEL` | `110` | Highest brightness of a star, 0 to 255 |

@@ -3,7 +3,7 @@
 #include <BlinkyLeds.h>
 
 // ================== BRIGHTNESS + CURRENT ==================
-constexpr uint8_t  BRIGHTNESS     = 22;     // 0..255 at startup. While running: "b 80" in the serial monitor
+constexpr uint8_t  BRIGHTNESS     = 14;     // 0..255 at startup. While running: "b 80" in the serial monitor
 constexpr uint32_t MAX_CURRENT_MA = 10000;  // Estimated limit for all LEDs. Match it to your power supply!
 
 // ================== PANELS ==================
@@ -28,7 +28,7 @@ constexpr bool FAST_SIGNAL = true;
 
 // ================== FONT ==================
 // FONT_CLASSIC: 5x7 pixels, light      FONT_40C3: 10 pixels high, bold (Jersey 10, used by the 40C3)
-constexpr const blinky::Font& FONT = blinky::FONT_CLASSIC;
+constexpr const blinky::Font& FONT = blinky::FONT_40C3;
 constexpr int TEXT_SCALE = blinky::largestScale(FONT, MATRIX.height());   // as large as possible, or a number
 
 // ================== DISPLAY ==================
