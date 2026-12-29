@@ -4,6 +4,13 @@ Arduino library for walls of chained WS2812 modules on a single GPIO of a classi
 It handles wiring, text and images, brightness, an estimated current limit and the LED signal.
 It needs the ESP32 core 3.x and no other libraries.
 
+## Installation
+
+Copy or link this folder into the `libraries` folder of your Arduino sketchbook, or pass its parent
+folder to arduino-cli with `--libraries`.
+
+## Example
+
 ```cpp
 #include <BlinkyLeds.h>
 
@@ -24,16 +31,63 @@ void loop() {
 
 A complete sketch with error handling is in [`examples/Minimal`](examples/Minimal/Minimal.ino).
 
-## Overview
+## Reference
 
-| Header | Content |
+`BlinkyLeds.h` includes everything. All names are in the namespace `blinky`.
+
+### `MatrixConfig`
+
+| Field | Default | Meaning |
+|---|---|---|
+| `moduleWidth`, `moduleHeight` | `22`, `22` | LEDs per module |
+| `modulesX`, `modulesY` | `1`, `1` | Modules, chained left to right, then top to bottom |
+| `serpentine` | `true` | Rows inside a module are wired in a zigzag |
+| `startBottom` | `false` | `true` if the first LED of a module is at the bottom |
+| `colorOrder` | `{1, 0, 2}` | Position of R, G, B in the signal, the default is GRB |
+| `maxCurrentMa` | `2000` | Estimated current limit for all LEDs, in mA |
+
+### `LedMatrix`: the pixel buffer
+
+| Function | Purpose |
 |---|---|
-| `LedMatrix.h` | `MatrixConfig` (module size, arrangement, wiring, color order, current limit) and `LedMatrix`, the pixel buffer |
-| `Drawing.h` | `drawText`, `drawImage`, `textWidth`, `imageWidth`, `rainbow` |
-| `Ws2812Timing.h` | `FAST_TIMING`, `CLASSIC_TIMING`, and `frameMs` for the possible frame time |
-| `Ws2812Rmt.h` | `Ws2812Rmt`, sends frames in the background (ESP32 only) |
+| `begin()` | Allocates the pixels. Call it once, before anything else. `false`: invalid config or no memory |
+| `width()`, `height()`, `ledCount()` | Size of the wall |
+| `clear()` | Switches all pixels off |
+| `pixel(x, y)` | Pointer to the R, G, B bytes, `nullptr` outside the wall. 0, 0 is top left |
+| `fillBlock(x, y, size, rgb)` | Paints a square in the color `0xRRGGBB` |
+| `estimateCurrentMa(brightness)` | Estimated current of the current picture |
+| `limitBrightness(wanted)` | Brightness that stays within `maxCurrentMa` |
+| `encode(out, brightness)`, `frameBytes()` | Data in sending order, for your own output |
 
-All of it is in the namespace `blinky`.
+### Drawing
+
+| Function | Purpose |
+|---|---|
+| `drawText(matrix, x, y, text, scale, color, phase)` | UTF-8 text in `0xRRGGBB` or `RAINBOW`; `phase` moves the rainbow |
+| `drawImage(matrix, x, y, image, scale)` | Image made of strings, one character per pixel |
+| `textWidth(text, scale)`, `imageWidth(image, scale)` | Width in pixels, for centering and scrolling |
+| `rainbow(hue)` | Color wheel with 1536 steps |
+
+The font has 5 × 7 pixels and knows ASCII and German umlauts, other characters appear as `?`.
+Anything outside the wall is cut off, so scrolling only means changing `x`. Image colors are
+`R` `G` `B` `Y` `C` `M` `O` `W`, everything else is off:
+
+```cpp
+constexpr const char* ROWS[] = {".R.", "RRR", ".R."};
+constexpr blinky::Image PLUS = {ROWS, 3};
+```
+
+### `Ws2812Rmt`: the output (ESP32 only)
+
+| Function | Purpose |
+|---|---|
+| `begin(pin, matrix, timing)` | Sets up the output. Call it once, after `matrix.begin()` |
+| `show(matrix, brightness)` | Sends the picture in the background |
+
+Both return an `esp_err_t`, `ESP_OK` on success.
+
+`timing` is `FAST_TIMING` or `CLASSIC_TIMING`. `frameMs(ledCount, timing, maxFps)` returns the time
+to leave between two frames, for example 67 ms for 2904 LEDs with `FAST_TIMING`.
 
 ## Good to know
 

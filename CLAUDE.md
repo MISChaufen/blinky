@@ -39,3 +39,15 @@ Things that are easy to break:
 - Frame time follows from LED count and bit timing (`frameMs()`), and the scroll step from the frame time. The data line limits the wall to about 15 FPS, not the CPU. The test `every_frame_is_sent_in_time` can fail with brighter settings or content.
 - Stars are drawn after the content, but only where nothing is lit within `STAR_GAP`; a test enforces that they never change text or images.
 - The current limit is an estimate (20 mA per color channel, 1 mA idle per LED), and `Ws2812Rmt::show()` does not apply it: call `limitBrightness()` first.
+
+## Documentation
+
+Three files repeat facts from the code, update them together with it:
+
+- `README.md`: settings and defaults from `config.h`, serial commands, frame rates
+- `libraries/BlinkyLeds/README.md`: public API of the library, defaults of `MatrixConfig`
+- `docs/preview.gif`: rendered from `PLAYLIST`
+
+## Git
+
+Changes go to `main` through pull requests on https://github.com/MISChaufen/blinky. Local-only files are listed in `.git/info/exclude`; do not add or publish them.

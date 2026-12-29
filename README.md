@@ -94,21 +94,35 @@ Colors: `R` red, `G` green, `B` blue, `Y` yellow, `C` cyan, `M` magenta, `O` ora
 
 ## Settings
 
-The most important values in [`config.h`](08_D1Mini_1GPIO/config.h):
+All settings are in [`config.h`](08_D1Mini_1GPIO/config.h). Invalid values stop the build with an
+explanation.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `BRIGHTNESS` | `22` | Brightness at startup, 0 to 255 |
-| `MAX_CURRENT_MA` | `10000` | Estimated current limit for all LEDs |
+| `MAX_CURRENT_MA` | `10000` | Estimated current limit for all LEDs, in mA |
+| `.moduleWidth`, `.moduleHeight` | `22`, `22` | LEDs per module |
+| `.modulesX`, `.modulesY` | `6`, `1` | Arrangement of the modules, at most 4000 LEDs in total |
+| `.serpentine` | `true` | Rows inside a module are wired in a zigzag |
+| `.startBottom` | `false` | `true` if the first LED of a module is at the bottom |
+| `.colorOrder` | `{1, 0, 2}` | Position of R, G, B in the signal, the default is GRB |
 | `DATA_PIN` | `33` | GPIO of the data line |
-| `.modulesX`, `.modulesY` | `6`, `1` | Arrangement of the modules |
-| `.serpentine`, `.startBottom` | `true`, `false` | Wiring inside the modules |
+| `FAST_SIGNAL` | `true` | Shorter pulses for a higher frame rate, see below |
+| `MAX_FPS` | `40` | Upper limit, only reached with few LEDs |
 | `SCROLL_SPEED` | `40` | Scrolling speed in pixels per second |
+| `TEXT_SCALE` | `3` | Text size, 3 gives characters of 15 × 21 pixels |
 | `STARS` | `30` | Number of stars, `0` = off |
-| `STAR_LEVEL`, `STAR_GAP` | `110`, `3` | Brightness of the stars and distance to text and images |
+| `STAR_LEVEL` | `110` | Highest brightness of a star, 0 to 255 |
+| `STAR_GAP` | `3` | Distance in pixels the stars keep to text and images |
 
-**While running**, in the serial monitor (115200 baud): `b 30` sets the brightness until the next
-restart, `?` shows frame rate, estimated current and free memory.
+### While running
+
+Open the serial monitor with `arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200`:
+
+| Command | Effect |
+|---|---|
+| `b 30` | Sets the brightness (0 to 255) until the next restart |
+| `?` | Shows frame rate, brightness, estimated current and free memory |
 
 ## Frame rate
 
@@ -119,7 +133,25 @@ The data line is the bottleneck, not the ESP32:
 | `true` (default, for WS2812B-V5) | about 15 FPS | about 11 FPS |
 | `false` (timing of the old datasheet) | about 11 FPS | about 8 FPS |
 
-If the LEDs flicker or show wrong colors, set `FAST_SIGNAL` to `false`.
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| Nothing lights up, or only a single LED | Check that `DATA_PIN` matches the wiring and that the ground is shared |
+| Flickering or random colors | Set `FAST_SIGNAL` to `false`, add a level shifter |
+| Red and green are swapped | Change `.colorOrder`, for example to `{0, 1, 2}` for RGB |
+| Every second row is mirrored | Change `.serpentine` |
+| The picture is upside down | Change `.startBottom` |
+| Darker than `BRIGHTNESS` | The current limit is active: `?` shows the set and the shown brightness |
+| The on-board LED blinks | Startup or output failed, the serial monitor shows the reason |
+| `BlinkyLeds.h: No such file` | Build with `--libraries libraries` |
+
+## Using the library in your own project
+
+[BlinkyLeds](libraries/BlinkyLeds) works without the rest of this repository. Copy or link the
+folder `libraries/BlinkyLeds` into the `libraries` folder of your Arduino sketchbook and start with
+the example under *File → Examples → BlinkyLeds → Minimal*. Its
+[README](libraries/BlinkyLeds/README.md) has the full guide.
 
 ## Project structure
 
