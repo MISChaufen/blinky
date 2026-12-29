@@ -23,9 +23,9 @@ uint8_t* LedMatrix::pixel(int x, int y) {
   return &pixels_[(module * w * h + ly * w + lx) * 3];
 }
 
-void LedMatrix::fillBlock(int x, int y, int size, uint32_t rgb) {
-  for (int dy = 0; dy < size; dy++)
-    for (int dx = 0; dx < size; dx++)
+void LedMatrix::fillRect(int x, int y, int width, int height, uint32_t rgb) {
+  for (int dy = 0; dy < height; dy++)
+    for (int dx = 0; dx < width; dx++)
       if (uint8_t* p = pixel(x + dx, y + dy)) {
         p[0] = rgb >> 16; p[1] = rgb >> 8; p[2] = rgb;
       }

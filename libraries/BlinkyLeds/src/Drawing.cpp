@@ -1,6 +1,5 @@
 #include "Drawing.h"
 #include <string.h>
-#include "Font.h"
 
 namespace blinky {
 
@@ -52,10 +51,29 @@ int nextGlyph(const char*& p) {
   }
 }
 
-int textWidth(const char* s, int scale) {
-  int n = 0;
-  while (*s) { nextGlyph(s); n++; }
-  return n ? (n * 6 - 1) * scale : 0;
+int textWidth(const char* s, const Font& font, int percent) {
+  int width = 0, gap = 0;   // the gap after the last character does not count
+  while (*s) {
+    const Glyph& glyph = font.glyphs[nextGlyph(s)];
+    width += scaled(glyph.width, percent);
+    gap = glyph.columns[glyph.width - 1] ? 0 : scaled(glyph.width, percent) - scaled(glyph.width - 1, percent);
+  }
+  return width - gap;
+}
+
+Overhang textOverhang(const char* s, const Font& font) {
+  Overhang result = {0, 0};
+  while (*s) {
+    const Glyph& glyph = font.glyphs[nextGlyph(s)];
+    for (int col = 0; col < glyph.width; col++)
+      for (int bit = 0; bit < 16; bit++)
+        if (glyph.columns[col] >> bit & 1) {
+          int row = bit - font.capTop;
+          if (-row > result.above) result.above = -row;
+          if (row - font.capHeight + 1 > result.below) result.below = row - font.capHeight + 1;
+        }
+  }
+  return result;
 }
 
 int imageWidth(const Image& image, int scale) {
@@ -67,18 +85,21 @@ int imageWidth(const Image& image, int scale) {
   return w * scale;
 }
 
-void drawText(LedMatrix& matrix, int x, int y, const char* s, int scale, uint32_t color, uint32_t phase) {
+void drawText(LedMatrix& matrix, int x, int y, const char* s, const Font& font, int percent, uint32_t color,
+              uint32_t phase) {
   while (*s && x < matrix.width()) {
-    const uint8_t* glyph = FONT[nextGlyph(s)];
-    for (int col = 0; col < 5; col++)
-      for (int row = 0; row < GLYPH_HEIGHT; row++)
-        if (glyph[col] >> row & 1) {
-          int px = x + col * scale;
-          if (px <= -scale || px >= matrix.width()) continue;
-          uint32_t rgb = color == RAINBOW ? rainbow((px + scale) * 12 + phase) : color;
-          matrix.fillBlock(px, y + row * scale, scale, rgb);
+    const Glyph& glyph = font.glyphs[nextGlyph(s)];
+    for (int col = 0; col < glyph.width; col++) {
+      int left = x + scaled(col, percent), right = x + scaled(col + 1, percent);
+      if (right <= 0 || left >= matrix.width()) continue;
+      uint32_t rgb = color == RAINBOW ? rainbow((left + (percent + 99) / 100) * 12 + phase) : color;
+      for (int bit = 0; bit < 16; bit++)
+        if (glyph.columns[col] >> bit & 1) {
+          int top = scaled(bit - font.capTop, percent), bottom = scaled(bit - font.capTop + 1, percent);
+          matrix.fillRect(left, y + top, right - left, bottom - top, rgb);
         }
-    x += 6 * scale;
+    }
+    x += scaled(glyph.width, percent);
   }
 }
 

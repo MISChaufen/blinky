@@ -54,8 +54,9 @@ class LedMatrix {
   void clear();
   // The R, G, B bytes of a pixel, or nullptr outside the wall. x = 0, y = 0 is top left.
   uint8_t* pixel(int x, int y);
-  // Paints a square. Parts outside the wall are cut off.
-  void fillBlock(int x, int y, int size, uint32_t rgb);
+  // Paint a square or a rectangle. Parts outside the wall are cut off.
+  void fillBlock(int x, int y, int size, uint32_t rgb) { fillRect(x, y, size, size, rgb); }
+  void fillRect(int x, int y, int width, int height, uint32_t rgb);
 
   // Estimate: 20 mA per color channel at full level plus 1 mA idle per LED.
   uint32_t estimateCurrentMa(uint8_t brightness) const;

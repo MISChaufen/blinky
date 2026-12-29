@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Renders the playlist of sketch 08 to docs/preview.gif. Needs g++, ffmpeg and Pillow."""
+"""Renders the playlist of sketch 08 to docs/preview.gif and the fonts to docs/fonts.png.
+
+Needs g++, ffmpeg and Pillow."""
 import subprocess
 import tempfile
 from pathlib import Path
@@ -19,6 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["g++", "-std=c++20", "-O2", f"-I{LIB}", f"-I{SKETCH}", ROOT / "tools/preview.cpp",
                     SKETCH / "show.cpp", LIB / "LedMatrix.cpp", LIB / "Drawing.cpp", "-o", exe], check=True)
     run = subprocess.run([exe], capture_output=True, check=True)
+    fonts = subprocess.run([exe, "fonts"], capture_output=True, check=True).stdout
 width, height, frame_ms = map(int, run.stderr.split())
 size = (width * DOT, height * DOT)
 
@@ -32,17 +35,31 @@ for y in range(height):
 mask = mask.convert("RGB")
 
 full = (size[0] + 2 * BORDER, size[1] + 2 * BORDER)
+frame_bytes = width * height * 3
+
+
+def render(data):
+    """One picture of the wall per frame in data."""
+    for start in range(0, len(data), frame_bytes):
+        leds = Image.frombytes("RGB", (width, height), data[start:start + frame_bytes])
+        leds = leds.point(lambda v: max(v, OFF)).resize(size, Image.NEAREST)
+        frame = Image.new("RGB", full)
+        frame.paste(ImageChops.multiply(leds, mask), (BORDER, BORDER))
+        yield frame
+
+
+pictures = list(render(fonts))
+sheet = Image.new("RGB", (full[0], full[1] * len(pictures)))
+for i, picture in enumerate(pictures):
+    sheet.paste(picture, (0, i * full[1]))
+sheet.quantize(64).save(ROOT / "docs/fonts.png", optimize=True)
+
 ffmpeg = subprocess.Popen(
     ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{full[0]}x{full[1]}",
      "-framerate", f"1000/{frame_ms}", "-i", "-", "-vf",
      "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", TARGET],
     stdin=subprocess.PIPE)
-frame_bytes = width * height * 3
-for start in range(0, len(run.stdout), frame_bytes):
-    leds = Image.frombytes("RGB", (width, height), run.stdout[start:start + frame_bytes])
-    leds = leds.point(lambda v: max(v, OFF)).resize(size, Image.NEAREST)
-    frame = Image.new("RGB", full)
-    frame.paste(ImageChops.multiply(leds, mask), (BORDER, BORDER))
+for frame in render(run.stdout):
     ffmpeg.stdin.write(frame.tobytes())
 ffmpeg.stdin.close()
 if ffmpeg.wait():

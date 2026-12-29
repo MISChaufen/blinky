@@ -21,6 +21,7 @@ driven by a single GPIO of an ESP32.
 ## Features
 
 - 🌈 **Texts** with umlauts, in one color or as a rainbow
+- 🔤 **Two fonts**, including Jersey 10, the font of the 40C3
 - 👾 **Images**, drawn as character grids right in the source code
 - ⭐ **Stars** in the background that never get in the way of text and images
 - 🔆 **Brightness** adjustable, even while running
@@ -90,7 +91,35 @@ constexpr Item PLAYLIST[] = {
 Colors: `R` red, `G` green, `B` blue, `Y` yellow, `C` cyan, `M` magenta, `O` orange, `W` white,
 `.` off. Anything too wide for the wall scrolls through.
 
-`tools/preview.py` renders the playlist to `docs/preview.gif` (needs g++, ffmpeg and Pillow).
+`tools/preview.py` renders the playlist to `docs/preview.gif` and the fonts to `docs/fonts.png` (needs g++, ffmpeg and Pillow).
+
+## Fonts
+
+![The same text in both fonts: FONT_CLASSIC above, FONT_40C3 below](docs/fonts.png)
+
+Choose the font for all texts in [`config.h`](08_D1Mini_1GPIO/config.h):
+
+```cpp
+constexpr const blinky::Font& FONT = blinky::FONT_40C3;   // or blinky::FONT_CLASSIC
+```
+
+| Font | Look |
+|---|---|
+| `FONT_CLASSIC` | 5 × 7 pixels, light, all characters equally wide |
+| `FONT_40C3` (default) | [Jersey 10](https://events.ccc.de/congress/2026/infos/styleguide/) from the official 40C3 style guide: bold, capitals 10 pixels high |
+
+`TEXT_SIZE` sets the text size in percent, 100 is one LED per pixel of the font. Multiples of 100 look
+cleanest; in between, some lines get one LED thicker. On 22 rows, `FONT_40C3` fits up to 220 and
+`FONT_CLASSIC` up to 328. `blinky::largestSize(FONT, MATRIX.height())` picks the largest multiple of 100.
+
+A single text can also have its own font and size:
+
+```cpp
+text("Model:Citizen", RAINBOW, 5, blinky::FONT_CLASSIC, 300),
+```
+
+On 22 rows, `FONT_40C3` at size 200 loses one row of LEDs at the top and bottom in words with
+letters like "g" or "p". Texts that are much too tall, such as "Äpfel", are shown at size 100.
 
 ## Settings
 
@@ -99,7 +128,7 @@ explanation.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `BRIGHTNESS` | `22` | Brightness at startup, 0 to 255 |
+| `BRIGHTNESS` | `14` | Brightness at startup, 0 to 255 |
 | `MAX_CURRENT_MA` | `10000` | Estimated current limit for all LEDs, in mA |
 | `.moduleWidth`, `.moduleHeight` | `22`, `22` | LEDs per module |
 | `.modulesX`, `.modulesY` | `6`, `1` | Arrangement of the modules, at most 4000 LEDs in total |
@@ -110,8 +139,9 @@ explanation.
 | `FAST_SIGNAL` | `true` | Shorter pulses for a higher frame rate, see below |
 | `MAX_FPS` | `40` | Upper limit, only reached with few LEDs |
 | `SCROLL_SPEED` | `40` | Scrolling speed in pixels per second |
-| `TEXT_SCALE` | `3` | Text size, 3 gives characters of 15 × 21 pixels |
-| `STARS` | `30` | Number of stars, `0` = off |
+| `FONT` | `FONT_40C3` | Font for all texts, see [Fonts](#fonts) |
+| `TEXT_SIZE` | `125` | Text size in percent, see [Fonts](#fonts) |
+| `STARS` | `80` | Number of stars, `0` = off |
 | `STAR_LEVEL` | `110` | Highest brightness of a star, 0 to 255 |
 | `STAR_GAP` | `3` | Distance in pixels the stars keep to text and images |
 
@@ -160,7 +190,7 @@ the example under *File → Examples → BlinkyLeds → Minimal*. Its
 | [`08_D1Mini_1GPIO`](08_D1Mini_1GPIO) | The sketch: settings, playlist, stars, serial commands |
 | [`libraries/BlinkyLeds`](libraries/BlinkyLeds) | The LED library: wiring, drawing, brightness, current limit, RMT output |
 | [`tests`](tests) | Tests that run on a PC |
-| [`tools`](tools) | Preview generator |
+| [`tools`](tools) | Preview generator and font converter |
 
 ## Tests
 
@@ -177,3 +207,7 @@ RMT output is tested against a fake driver, so the real signal still has to be c
 ## License
 
 [MIT](LICENSE) © 2026 Benjamin Boortz
+
+Except for the font Jersey 10 in [`Font40C3.h`](libraries/BlinkyLeds/src/Font40C3.h):
+© 2023 The Soft Type Project Authors, under the
+[SIL Open Font License 1.1](libraries/BlinkyLeds/src/Font40C3-LICENSE.txt).
