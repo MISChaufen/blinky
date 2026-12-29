@@ -36,11 +36,11 @@ You need [arduino-cli](https://arduino.github.io/arduino-cli/) and the ESP32 cor
 ```bash
 arduino-cli core install esp32:esp32
 arduino-cli compile -u -b esp32:esp32:d1_mini32:UploadSpeed=460800 -p /dev/ttyUSB0 \
-  --libraries libraries 08_D1Mini_1GPIO
+  --libraries libraries 40C3
 ```
 
 In the Arduino IDE: set this folder as the sketchbook location (*File → Preferences*) so that it
-finds the library, open `08_D1Mini_1GPIO`, and select the board **WEMOS D1 MINI ESP32**.
+finds the library, open `40C3`, and select the board **WEMOS D1 MINI ESP32**.
 
 > [!WARNING]
 > Before switching on, set `MAX_CURRENT_MA` in `config.h` to match your power supply.
@@ -69,7 +69,7 @@ flowchart LR
 
 ## Your own texts and images
 
-Everything is in [`content.h`](08_D1Mini_1GPIO/content.h). One character is one pixel:
+Everything is in [`content.h`](40C3/content.h). One character is one pixel:
 
 ```cpp
 constexpr const char* HEART[] = {
@@ -97,7 +97,7 @@ Colors: `R` red, `G` green, `B` blue, `Y` yellow, `C` cyan, `M` magenta, `O` ora
 
 ![The same text in both fonts: FONT_CLASSIC above, FONT_40C3 below](docs/fonts.png)
 
-Choose the font for all texts in [`config.h`](08_D1Mini_1GPIO/config.h):
+Choose the font for all texts in [`config.h`](40C3/config.h):
 
 ```cpp
 constexpr const blinky::Font& FONT = blinky::FONT_40C3;   // or blinky::FONT_CLASSIC
@@ -123,7 +123,7 @@ letters like "g" or "p". Texts that are much too tall, such as "Äpfel", are sho
 
 ## Settings
 
-All settings are in [`config.h`](08_D1Mini_1GPIO/config.h). Invalid values stop the build with an
+All settings are in [`config.h`](40C3/config.h). Invalid values stop the build with an
 explanation.
 
 | Setting | Default | Meaning |
@@ -187,7 +187,7 @@ the example under *File → Examples → BlinkyLeds → Minimal*. Its
 
 | Folder | Content |
 |---|---|
-| [`08_D1Mini_1GPIO`](08_D1Mini_1GPIO) | The sketch: settings, playlist, stars, serial commands |
+| [`40C3`](40C3) | The sketch: settings, playlist, stars, serial commands |
 | [`libraries/BlinkyLeds`](libraries/BlinkyLeds) | The LED library: wiring, drawing, brightness, current limit, RMT output |
 | [`tests`](tests) | Tests that run on a PC |
 | [`tools`](tools) | Preview generator and font converter |

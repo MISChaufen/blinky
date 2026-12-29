@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the playlist of sketch 08 to docs/preview.gif and the fonts to docs/fonts.png.
+"""Renders the playlist of the sketch 40C3 to docs/preview.gif and the fonts to docs/fonts.png.
 
 Needs g++, ffmpeg and Pillow."""
 import subprocess
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-SKETCH = ROOT / "08_D1Mini_1GPIO"
+SKETCH = ROOT / "40C3"
 LIB = ROOT / "libraries/BlinkyLeds/src"
 TARGET = ROOT / "docs/preview.gif"
 DOT = 6       # size of an LED in the image

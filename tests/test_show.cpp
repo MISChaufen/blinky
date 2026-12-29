@@ -1,4 +1,4 @@
-// The playlist of sketch 08 with its real settings, in every font.
+// The playlist of the sketch 40C3 with its real settings, in every font.
 #include <set>
 #include "check.h"
 #include "content.h"
