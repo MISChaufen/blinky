@@ -1,4 +1,4 @@
-// 08_D1Mini_1GPIO
+// 40C3
 // Texts and images on up to 4000 WS2812 LEDs with a D1 Mini ESP32 and a single GPIO.
 // The LED control lives in libraries/BlinkyLeds.
 //

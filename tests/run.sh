@@ -18,7 +18,7 @@ filter=${1:-}
 
 suite library & p1=$!
 suite rmt -DESP_PLATFORM -Itests/stubs $lib/Ws2812Rmt.cpp & p2=$!
-suite show -I08_D1Mini_1GPIO 08_D1Mini_1GPIO/show.cpp & p3=$!
+suite show -I40C3 40C3/show.cpp & p3=$!
 failed=0
 for job in "library $p1" "rmt $p2" "show $p3"; do
   set -- $job

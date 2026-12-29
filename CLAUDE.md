@@ -14,10 +14,10 @@ tests/run.sh
 tests/run.sh star
 
 # Build only
-arduino-cli compile -b esp32:esp32:d1_mini32 --warnings all --libraries libraries 08_D1Mini_1GPIO
+arduino-cli compile -b esp32:esp32:d1_mini32 --warnings all --libraries libraries 40C3
 
 # Build and flash
-arduino-cli compile -u -b esp32:esp32:d1_mini32:UploadSpeed=460800 -p /dev/ttyUSB0 --libraries libraries 08_D1Mini_1GPIO
+arduino-cli compile -u -b esp32:esp32:d1_mini32:UploadSpeed=460800 -p /dev/ttyUSB0 --libraries libraries 40C3
 
 # Render docs/preview.gif and docs/fonts.png again after changing content or look (needs ffmpeg and Pillow)
 tools/preview.py
@@ -28,7 +28,7 @@ On the serial monitor (115200 baud), `?` prints FPS, estimated current and free 
 ## Architecture
 
 - `libraries/BlinkyLeds`: reusable LED control, knows nothing about playlists. `LedMatrix` (pixels, wiring map, brightness, current limit), `Drawing` (text, images), `Font*.h` (font tables), `Ws2812Timing` (pulse lengths, frame time), `Ws2812Rmt` (hardware output).
-- `08_D1Mini_1GPIO`: the tool on top. `config.h` has all settings, `content.h` the images and `PLAYLIST`, `show.*` plays it and draws the stars, the `.ino` does frame pacing and serial commands.
+- `40C3`: the tool on top. `config.h` has all settings, `content.h` the images and `PLAYLIST`, `show.*` plays it and draws the stars, the `.ino` does frame pacing and serial commands.
 
 Frame flow: `Show::nextFrame()` draws into `LedMatrix` → `limitBrightness()` → `Ws2812Rmt::show()` encodes into one of two buffers, waits for the previous transfer and sends in the background.
 
@@ -52,4 +52,4 @@ These files repeat facts from the code, update them together with it:
 
 ## Git
 
-Changes go to `main` through pull requests on https://github.com/MISChaufen/blinky. Local-only files are listed in `.git/info/exclude`; do not add or publish them.
+Changes go to `main` through pull requests on https://github.com/MISChaufen/blinky. `OLD/` (ignored) holds earlier sketches for reference and stays local, like the files listed in `.git/info/exclude`; do not add or publish them.
