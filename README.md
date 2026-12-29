@@ -108,7 +108,10 @@ constexpr const blinky::Font& FONT = blinky::FONT_40C3;   // or blinky::FONT_CLA
 | `FONT_CLASSIC` | 5 × 7 pixels, light, all characters equally wide |
 | `FONT_40C3` (default) | [Jersey 10](https://events.ccc.de/congress/2026/infos/styleguide/) from the official 40C3 style guide: bold, capitals 10 pixels high |
 
-The text size adapts to the font. A single text can also have its own font and scale:
+`TEXT_SCALE` sets the text size. On 22 rows, `FONT_40C3` fits at scale 1 and 2, `FONT_CLASSIC` up to
+3. `blinky::largestScale(FONT, MATRIX.height())` always picks the largest one.
+
+A single text can also have its own font and scale:
 
 ```cpp
 text("Model:Citizen", RAINBOW, 5, blinky::FONT_CLASSIC, 3),
@@ -136,8 +139,8 @@ explanation.
 | `MAX_FPS` | `40` | Upper limit, only reached with few LEDs |
 | `SCROLL_SPEED` | `40` | Scrolling speed in pixels per second |
 | `FONT` | `FONT_40C3` | Font for all texts, see [Fonts](#fonts) |
-| `TEXT_SCALE` | automatic | Text size: as large as possible, or a fixed number |
-| `STARS` | `30` | Number of stars, `0` = off |
+| `TEXT_SCALE` | `1` | Text size, see [Fonts](#fonts) |
+| `STARS` | `40` | Number of stars, `0` = off |
 | `STAR_LEVEL` | `110` | Highest brightness of a star, 0 to 255 |
 | `STAR_GAP` | `3` | Distance in pixels the stars keep to text and images |
 

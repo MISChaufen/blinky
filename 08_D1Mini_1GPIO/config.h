@@ -29,12 +29,12 @@ constexpr bool FAST_SIGNAL = true;
 // ================== FONT ==================
 // FONT_CLASSIC: 5x7 pixels, light      FONT_40C3: 10 pixels high, bold (Jersey 10, used by the 40C3)
 constexpr const blinky::Font& FONT = blinky::FONT_40C3;
-constexpr int TEXT_SCALE = blinky::largestScale(FONT, MATRIX.height());   // as large as possible, or a number
+constexpr int TEXT_SCALE = 1;   // Text size. As large as possible: blinky::largestScale(FONT, MATRIX.height())
 
 // ================== DISPLAY ==================
 constexpr int MAX_FPS      = 40;          // With many LEDs the data line is the limit (see README)
 constexpr int SCROLL_SPEED = 40;          // Pixels per second, rounded to whole pixels per frame
-constexpr int STARS        = 30;          // Twinkling stars behind text and images, 0 = off
+constexpr int STARS        = 40;          // Twinkling stars behind text and images, 0 = off
 constexpr int STAR_LEVEL   = 110;         // Brightest level of the stars, 0..255. Darker = looks further away
 constexpr int STAR_GAP     = 3;           // Distance in pixels the stars keep to text and images
 
