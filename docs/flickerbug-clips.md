@@ -2,9 +2,28 @@
 
 **Status: proposal, nothing is implemented yet.** Feedback is welcome, above all on the [questions for flickerbug](#questions-for-flickerbug).
 
-[flickerbug](https://github.com/faffeldt/flickerbug) is an editor for LED animations written in Rust. blinky shows texts and small images on an LED wall. We want to design animations in flickerbug and show them on the wall, between the texts of the playlist.
+## Situation
 
-The proposal: a tool on the PC records an animation as a **clip**, a compressed list of frames. The clip is compiled into the sketch and becomes one more item in `PLAYLIST`. **flickerbug does not need any changes for this.**
+[blinky](../README.md) drives an LED wall with a small ESP32. It plays a fixed playlist of texts and images, with twinkling stars behind them. Images are drawn as rows of characters in the code, with eight colors and no movement of their own. Anything livelier, such as a dancing figure or a fire, would have to be programmed in C++ for this one wall, and there is no comfortable way to design it.
+
+[flickerbug](https://github.com/faffeldt/flickerbug) solves exactly that part. It is an editor for LED animations written in Rust, with a live preview, and coding agents can work in it too. But its firmware is for the ESP32-C3, while the wall has a classic ESP32 and its own LED output, playlist and current limit.
+
+So one project has the animations and the other has the wall, and nothing connects them yet.
+
+## Goals
+
+1. **Design in flickerbug, show on the wall.** An animation gets into the playlist with one command and one line of code.
+2. **Mix freely.** Animations play between the existing texts and images, which stay as they are.
+3. **Same picture.** The wall shows what flickerbug's preview shows, as far as its frame rate and brightness allow.
+4. **Safe and steady.** The current limit also applies to animations, and they do not slow the wall down noticeably.
+5. **Easy to build.** Building blinky still needs only the ESP32 core, not Rust or flickerbug.
+6. **No burden for flickerbug.** It works with flickerbug as it is today. Changes there are optional.
+
+Not goals: live streaming from a PC to the wall, changing animations without flashing, sound or interaction, and replacing blinky's own texts and images.
+
+## Proposal
+
+A tool on the PC records an animation as a **clip**, a compressed list of frames. The clip is compiled into the sketch and becomes one more item in `PLAYLIST`.
 
 ![Three frames of robot-party](flickerbug-robots.png)
 
